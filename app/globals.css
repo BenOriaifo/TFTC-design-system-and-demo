@@ -560,3 +560,120 @@ button:disabled,.btn:disabled{opacity:.48;cursor:not-allowed}
   .bar .btn{min-height:44px}
   .mobile-nav summary{min-height:42px}
 }
+
+
+/* TFTC brand system — Phase 1 foundation, aligned to the approved reference. */
+:root{
+  color-scheme:dark;
+  --midnight:#0B0B0F;
+  --charcoal:#17171E;
+  --royal-gold:#D4AF37;
+  --royal-purple:#5425D8;
+  --gospel-yellow:#FFE52B;
+  --white:#FFFFFF;
+  --soft-grey:#A7A7B0;
+  --success:#16A36A;
+  --warning:#E9A23B;
+  --error:#DC4141;
+  --bg-950:var(--midnight);
+  --bg-900:#111116;
+  --bg-800:var(--charcoal);
+  --bg-700:#202027;
+  --panel:var(--charcoal);
+  --panel-alt:#1D1D25;
+  --panel-strong:#262630;
+  --surface:#202027;
+  --surface-soft:#292932;
+  --line:rgba(255,255,255,.09);
+  --line-strong:rgba(255,255,255,.17);
+  --text:var(--white);
+  --muted:var(--soft-grey);
+  --muted-strong:#D9D8DE;
+  --blue:var(--royal-gold);
+  --blue-soft:#302817;
+  --gold:var(--royal-gold);
+  --gold-strong:#E8C85B;
+  --gold-warm:#B99322;
+  --purple:var(--royal-purple);
+  --green:var(--success);
+  --red:var(--error);
+  --shadow:rgba(0,0,0,.38);
+  --radius-card:12px;
+  --radius-modal:20px;
+  --radius-badge:99px;
+  --radius-lg:var(--radius-modal);
+  --radius-md:12px;
+  --radius-sm:8px;
+  --container:1200px;
+}
+html{background:var(--midnight);scroll-behavior:smooth;scrollbar-color:#45434a var(--midnight)}
+body{
+  background:var(--midnight);
+  color:var(--white);
+  font-family:Inter,Arial,sans-serif;
+  line-height:1.6;
+  text-rendering:optimizeLegibility;
+}
+h1,h2,h3,h4{font-family:Sora,Inter,Arial,sans-serif;letter-spacing:-.035em}
+h1{font-size:clamp(36px,4vw,56px);line-height:1.08}
+h2{font-size:clamp(28px,3vw,36px);line-height:1.16}
+h3{font-size:20px;line-height:1.25}
+p{font-size:16px}
+small,.caption,.fine-print{font-size:14px}
+.eyebrow{font-family:Sora,Inter,sans-serif;font-size:11px;letter-spacing:.16em;color:var(--royal-gold)}
+.head{background:rgba(11,11,15,.96);border-bottom:1px solid var(--line);backdrop-filter:blur(16px)}
+.bar{min-height:76px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--white);font-family:Sora,Inter,sans-serif;font-size:14px;letter-spacing:-.025em}
+.brand em{color:var(--royal-gold)}
+.brand small{color:var(--soft-grey);font-family:Inter,Arial,sans-serif;font-size:10px;letter-spacing:.12em}
+.brand-stack{display:flex;flex-direction:column;gap:5px}
+.brand-presenter{display:block;color:var(--royal-gold);font-family:Sora,Inter,sans-serif;font-size:9px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+.brand-title{display:block;color:var(--white);font-size:14px;font-weight:800;letter-spacing:-.025em}
+.mark{display:none}
+.nav{color:var(--muted-strong);font-family:Inter,Arial,sans-serif;font-size:12px}
+.nav a:hover,.nav a[aria-current=page]{color:var(--royal-gold)}
+.btn,.outline{min-height:48px;border-radius:8px;padding:12px 20px;font-family:Inter,Arial,sans-serif;font-size:13px;font-weight:750}
+.btn{background:var(--royal-gold);border:1px solid var(--royal-gold);color:#17130A;box-shadow:none}
+.btn:hover{background:#E8C85B;border-color:#E8C85B;color:#17130A}
+.outline{background:transparent;border:1px solid var(--line-strong);color:var(--white)}
+.outline:hover{border-color:var(--royal-gold);color:var(--royal-gold);background:rgba(212,175,55,.07)}
+.card,.panel,.rank-list,.directory-toolbar,.directory-card{border-radius:var(--radius-card)}
+.panel,.card,.directory-card,.hero-stats>div,.prizes>div,.steps>div,.stats>div,.home-dates>div,.faq-grid>div{background:var(--charcoal);border-color:var(--line)}
+.home-status{background:#211d12;border:1px solid rgba(212,175,55,.28);border-radius:var(--radius-card)}
+.home-status strong{color:var(--white)}
+.home-status .eyebrow{color:var(--royal-gold)}
+.vote-current{background:#211d12;border-color:rgba(212,175,55,.35)}
+.vote-current span,.vote-current strong{color:var(--royal-gold)}
+.selection .bundle.selected{background:#302817;border-color:var(--royal-gold);color:var(--royal-gold)}
+.directory-profile-action{background:var(--royal-gold);color:#17130A}
+.profile-eligible,.media-status-approved{background:#142b22;color:#9ce3bf}
+.media-status-pending{background:#302817;color:var(--warning)}
+.media-status-rejected{background:#301b20;color:#ffb1b7}
+.notice{background:#08080B;color:var(--soft-grey);border-bottom:1px solid var(--line);font-family:Inter,Arial,sans-serif;font-size:10px;letter-spacing:.12em}
+.mobile-nav summary{border-color:var(--line-strong);background:var(--charcoal);color:var(--white)}
+.mobile-nav nav{background:var(--charcoal);border-color:var(--line-strong)}
+.mobile-nav nav a{color:var(--white)}
+.mobile-nav nav a:hover{background:#302817;color:var(--royal-gold)}
+.registration-fields input,.registration-fields select,.registration-fields textarea,.demo-login input,
+.staff-login input,.staff-edit input,.staff-edit textarea,.studio-controls select,.staff-search,
+.directory-toolbar input,.directory-toolbar select,.mock-supporter-fields input,
+.staff-access-form>input,.contestant-access-form>input,.tftc-auth-shell .contestant-access-form input{
+  background:#0D0D12;color:var(--white);border:1px solid #3A3942;border-radius:8px;
+}
+.table-scroll{border-color:var(--line);border-radius:12px}
+.table-scroll th{background:#25252D;color:var(--muted-strong)}
+.table-scroll td,.table-scroll th{border-color:var(--line)}
+.table-actions button{background:var(--panel-alt);border-color:var(--line-strong);color:var(--white)}
+.foot{border-color:var(--line);color:var(--soft-grey)}
+:where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid var(--gospel-yellow);outline-offset:3px}
+::selection{background:rgba(212,175,55,.35);color:var(--white)}
+@media(max-width:767px){
+  .wrap{width:calc(100% - 32px)}
+  .bar{min-height:66px;gap:10px}
+  .brand-title{font-size:12px}
+  .brand-presenter{font-size:8px}
+  .hero{padding:54px 0}
+  .hero h1{font-size:clamp(36px,10vw,48px)}
+  .section{padding:52px 0}
+  .btn,.outline{min-height:48px}
+}
