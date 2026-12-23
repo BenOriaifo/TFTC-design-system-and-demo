@@ -82,7 +82,7 @@ export function ContestantDirectory({contestants}:{contestants:Contestant[]}){
       <h3>{c.name}</h3>
       <p>{c.city}, Nigeria</p>
       <p className="directory-category">{c.category}</p>
-      <div className="directory-vote-count"><strong>{c.votes.toLocaleString('en-NG')}</strong><small>demo votes</small></div>
+      <div className="directory-vote-count"><strong>{c.votes.toLocaleString('en-NG')}</strong><small>votes</small></div>
       <div className="directory-card-actions">
        <Link className="directory-profile-action" href={'/contestant/'+c.code}>Profile &amp; vote</Link>
        <button type="button" onClick={()=>share(c.code,c.name)} aria-label={'Share voting profile of '+c.name}>Share</button>
@@ -90,7 +90,7 @@ export function ContestantDirectory({contestants}:{contestants:Contestant[]}){
      </div>
     </article>
    )}</div>
-   :<div className="directory-empty"><h3>No contestants found</h3><p>Try another name, contestant ID, category or location.</p><button className="outline" type="button" onClick={reset}>Reset directory filters</button></div>
+   :<div className="directory-empty"><h3>{contestants.length?'No contestants found':'No approved contestants yet'}</h3><p>{contestants.length?'Try another name, contestant ID, category or location.':'Applications appear here only after staff approval.'}</p>{contestants.length&&<button className="outline" type="button" onClick={reset}>Reset directory filters</button>}</div>
   }
  </div>;
 }

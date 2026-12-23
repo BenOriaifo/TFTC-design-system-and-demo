@@ -1,0 +1,28 @@
+project_id = "elbxauxowdqbeqkvfhym"
+
+[api]
+enabled = true
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+shadow_port = 54320
+major_version = 17
+
+[auth]
+enabled = true
+site_url = "http://localhost:3000"
+additional_redirect_urls = ["https://tftc-platform-dev.vercel.app"]
+
+[functions]
+
+[functions.tftc-demo-auth]
+verify_jwt = false
+
+[functions.tftc-demo-account]
+verify_jwt = false
+
+[functions.tftc-paystack-register]
+verify_jwt = false

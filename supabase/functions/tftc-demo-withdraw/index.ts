@@ -14,7 +14,7 @@ Deno.serve(async(req:Request)=>{
  const endpoint=Deno.env.get("SUPABASE_URL");
  const secret=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
  let publishable="";
- try{publishable=JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS")||"{}").default||""}catch{}
+ try{publishable=JSON.parse(Deno.env.get("TFTC_PUBLISHABLE_KEYS")||"{}").default||""}catch{}
  if(!endpoint||!secret||!publishable)return response(origin,{error:"Demo withdrawal is unavailable."},503);
  if(req.headers.get("apikey")!==publishable)return response(origin,{error:"Invalid app key."},401);
  if(Number(req.headers.get("content-length")||0)>2048)return response(origin,{error:"Request too large."},413);

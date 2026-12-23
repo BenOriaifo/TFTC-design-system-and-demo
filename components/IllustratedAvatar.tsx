@@ -1,12 +1,12 @@
 import React from 'react';
 
-/** Deterministic, purely illustrative art. No real person's photograph is implied. */
+/** Deterministic public-profile illustration until a contestant-approved photo is available. */
 export function IllustratedAvatar({code,name,className=''}:{code:string;name:string;className?:string}){
  const number=[...code].reduce((a,c)=>a+c.charCodeAt(0),0);
  const palettes=[['#d7e8ff','#2767c6','#edb88d','#223957'],['#d9eeff','#25708e','#a96942','#183c65'],['#e1ecff','#4264b0','#ac7653','#273953'],['#e4efff','#2e66b8','#d49b73','#203253'],['#d0e7f8','#1c6c99','#75432a','#2d4057']];
  const [bg,coat,skin,hair]=palettes[number%palettes.length];
  const suffix=code.replace(/[^A-Za-z0-9]/g,'');
- return <svg className={'tftc-illustrated-avatar '+className} viewBox="0 0 320 270" role="img" aria-label={'Fictional illustration placeholder for '+name} xmlns="http://www.w3.org/2000/svg">
+ return <svg className={'tftc-illustrated-avatar '+className} viewBox="0 0 320 270" role="img" aria-label={'Contestant illustration for '+name} xmlns="http://www.w3.org/2000/svg">
   <defs><linearGradient id={'avatar'+suffix} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={bg}/><stop offset="1" stopColor="#f7fbff"/></linearGradient></defs>
   <rect width="320" height="270" fill={'url(#avatar'+suffix+')'}/>
   <circle cx="261" cy="42" r="68" fill="#fff" opacity=".22"/><path d="M0 228 Q155 161 320 203 V270 H0Z" fill="#fff" opacity=".17"/>

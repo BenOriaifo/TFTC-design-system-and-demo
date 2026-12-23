@@ -30,7 +30,7 @@ Deno.serve(async req => {
 
   // Authentication here checks app identity, not an end-user. Public demo only.
   let expectedKey = "";
-  try { expectedKey = JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") || "{}").default || ""; } catch { /* fail closed */ }
+  try { expectedKey = JSON.parse(Deno.env.get("TFTC_PUBLISHABLE_KEYS") || "{}").default || ""; } catch { /* fail closed */ }
   if (!expectedKey || req.headers.get("apikey") !== expectedKey)
     return respond({ error: "Invalid demo API key." }, 401, origin);
 

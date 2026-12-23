@@ -28,8 +28,8 @@ export default function Leaderboard({contestants,finalists=false}:{contestants:C
      <button type="button" key={value} aria-pressed={limit===value} onClick={()=>{setLimit(value as '10'|'100'|'all');setPage(1);}}>{text}</button>)}
    </div>}
   </div>
-  <p className="rank-description"><strong>{filtered.length}</strong> of {participants.length} eligible fictional contestants in this view. Rankings are provisional and test votes are not verified payments.</p>
-  {filtered.length?<div className="rank-list" aria-label="Fictional contestant rankings">
+  <p className="rank-description"><strong>{filtered.length}</strong> of {participants.length} eligible approved contestants in this view. Rankings are provisional while payment verification is pending.</p>
+  {filtered.length?<div className="rank-list" aria-label="Approved contestant rankings">
    {filtered.slice((pageNumber-1)*size,pageNumber*size).map(c=>
     <Link className={'rank-row '+(c.rank<=20?'qualifying':'')} href={'/contestant/'+c.code} key={c.code}>
       <b>#{c.rank}</b><span>{c.name}<small>{c.code} · {c.city}</small></span>
@@ -39,6 +39,6 @@ export default function Leaderboard({contestants,finalists=false}:{contestants:C
   {count>1&&<div className="rank-pagination"><button className="outline" type="button" disabled={pageNumber===1} onClick={()=>setPage(x=>Math.max(1,x-1))}>Previous</button>
    <span>Page {pageNumber} of {count}</span>
    <button className="outline" type="button" disabled={pageNumber===count} onClick={()=>setPage(x=>Math.min(count,x+1))}>Next</button></div>}
-  {finalists&&<p className="fine-print">This is a preview of the Top 20 based on the current fictional vote totals. The official finalists must undergo payment and fraud verification and organizer approval.</p>}
+  {finalists&&<p className="fine-print">This is a preview of the Top 20 based on the current approved contestant vote totals. Final qualification requires payment verification, eligibility checks and organizer approval.</p>}
  </div>;
 }

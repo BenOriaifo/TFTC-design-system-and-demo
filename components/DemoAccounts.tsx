@@ -3,15 +3,16 @@ import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {contestantUrl} from '@/lib/share-utils.mjs';
 import {signInEmail,getEmailAccessToken,signOutEmail,hasEmailSession,emailAccountRequest} from '@/lib/demo-email-auth';
-import {useEffect,useState} from 'react';import DemoMediaManager from './DemoMediaManager';import WithdrawAccount from './WithdrawAccount';
+import {useEffect,useRef,useState} from 'react';import DemoMediaManager from './DemoMediaManager';import WithdrawAccount from './WithdrawAccount';
 
 const TOKEN_KEY='tftc-demo-contestant-access-token';
 const CODE_KEY='tftc-demo-contestant-code';
 const categories=['Worship vocalist','Gospel songwriter','Praise vocalist','Contemporary worship','Inspirational vocalist'];
 type DemoTransaction={reference:string;votes:number;amount_naira:number;status:'simulated_success'|'simulated_failure';created_at:string};
 type Account={code:string;name:string;city:string;state:string;category:string;bio:string;status:string;votes:number;rank:number|null;supporter_transactions:number;simulated:boolean;transactions?:DemoTransaction[];created_at?:string};
-type Receipt={code:string|null;status:'simulated_success'|'simulated_failure';reference:string;replayed:boolean;simulated:boolean};
+type Receipt={code:string|null;status:'paystack_test_success';reference:string;replayed:boolean};
 const endpoint=process.env.NEXT_PUBLIC_SUPABASE_URL+'/functions/v1/tftc-demo-account';
+const paymentEndpoint=process.env.NEXT_PUBLIC_SUPABASE_URL+'/functions/v1/tftc-paystack-register';
 const publicKey=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 async function demoRequest(payload:Record<string,unknown>){
   if(!process.env.NEXT_PUBLIC_SUPABASE_URL||!publicKey)throw new Error('Shared demo accounts are not configured yet.');
@@ -34,6 +35,8 @@ function validAge(date:string){
 
 export function RegistrationDemo(){
  const router=useRouter();
+ const paymentPopup=useRef<Window|null>(null);
+ const checkoutCleanup=useRef<()=>void>(()=>{});
  const [fullName,setFullName]=useState('');
  const [stageName,setStageName]=useState('');
  const [birthDate,setBirthDate]=useState('');
@@ -48,93 +51,148 @@ export function RegistrationDemo(){
  const [agreed,setAgreed]=useState(false);
  const [busy,setBusy]=useState(false);
  const [receipt,setReceipt]=useState<Receipt|null>(null);
- const [accessCode,setAccessCode]=useState('');
- const [showConfirmation,setShowConfirmation]=useState(false);
- const [photoPreview,setPhotoPreview]=useState('');
- const [copied,setCopied]=useState('');
  const [error,setError]=useState('');
- useEffect(()=>()=>{if(photoPreview)URL.revokeObjectURL(photoPreview)},[photoPreview]);
+ useEffect(()=>()=>{checkoutCleanup.current();paymentPopup.current?.close();paymentPopup.current=null},[]);
  const progress=[fullName.trim(),stageName.trim(),birthDate,city.trim(),state.trim(),email.trim(),phone.trim(),password.length>=12,confirmPassword===password&&confirmPassword.length>=12,agreed].filter(Boolean).length;
- async function copyValue(value:string,label:string){try{await navigator.clipboard.writeText(value);setCopied(label+' copied.');}catch{setCopied('Copy manually: '+value);}}
- async function complete(success:boolean){
-  setReceipt(null);setError('');setAccessCode('');setShowConfirmation(false);
-  if(!validAge(birthDate)){setError('The fictional contestant must be 18 or older.');return;}
-  if(!fullName.trim()||!stageName.trim()||!email.trim()||!phone.trim()||!agreed||!city.trim()||!state.trim()){
-   setError('Complete all sample fields and agree to the demo content terms.');return;
+ function registrationError(){
+  if(!validAge(birthDate))return 'Applicants must be between 18 and 110 years old.';
+  if(!fullName.trim()||!stageName.trim()||!email.trim()||!phone.trim()||!agreed||!city.trim()||!state.trim())
+   return 'Complete all required fields and accept the registration terms.';
+  if(email.trim().length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/i.test(email.trim()))
+   return 'Enter a valid email address.';
+  if(fullName.trim().length<2||fullName.trim().length>120||/[\u0000-\u001f<>]/.test(fullName))
+   return 'Enter a valid full legal name.';
+  if(!/^\+?[0-9][0-9 ()-]{6,23}$/.test(phone.trim()))
+   return 'Enter a valid phone number, including country code if applicable.';
+  if(password.length<12||password.length>72||!/[A-Za-z]/.test(password)||!/[0-9]/.test(password))
+   return 'Use a password of 12 to 72 characters containing letters and numbers.';
+  if(password!==confirmPassword)return 'Passwords do not match.';
+  if(!crypto?.randomUUID)return 'A recent browser is needed for this demo.';
+  return '';
+ }
+ async function startPaystackTestCheckout(){
+  setReceipt(null);setError('');
+  const validation=registrationError();
+  if(validation){setError(validation);return;}
+  const paystackPublicKey=process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY||'';
+  if(!paystackPublicKey.startsWith('pk_test_')){
+   setError('Paystack checkout is disabled until a Paystack test public key is configured.');
+   return;
   }
-  if(!/^[^\s@]+@example\.(test|com|net|org)$/i.test(email.trim())){setError('Use a fictional email such as singer@example.test for the demonstration.');return;}
-  if(password.length<12||password.length>72||!/[A-Za-z]/.test(password)||!/[0-9]/.test(password)){setError('Use a password of 12 to 72 characters containing letters and numbers.');return;}
-  if(password!==confirmPassword){setError('Passwords do not match.');return;}
-  if(!crypto?.randomUUID){setError('A recent browser is needed for this demo.');return;}
-  const token=crypto.randomUUID();
-  const reference=crypto.randomUUID();
+  if(!process.env.NEXT_PUBLIC_SUPABASE_URL||!publicKey){
+   setError('The shared registration service is not configured.');
+   return;
+  }
+  const popup=window.open('about:blank','tftc-paystack-test','popup,width=520,height=760');
+  if(!popup){setError('Allow the checkout popup, then try again.');return;}
+  paymentPopup.current=popup;
   setBusy(true);
+  let removeListener=()=>{};
+  let closeCheck:number|undefined;
   try{
-   const response=await demoRequest({
-    action:success?'register_password':'register',reference,access_token:token,stage_name:stageName.trim(),
-    city:city.trim(),state:state.trim(),category,bio:bio.trim(),
-    age_confirmed:true,consent_agreed:agreed,simulate_success:success,
-    ...(success?{email:email.trim().toLowerCase(),password}:{})
-   }) as unknown as Receipt;
-   setReceipt(response);
-   if(response.status==='simulated_success'&&response.code){
+   const initialized=await fetch(paymentEndpoint,{
+    method:'POST',
+    headers:{'Content-Type':'application/json',apikey:publicKey},
+    body:JSON.stringify({action:'initialize',email:email.trim().toLowerCase()}),
+    cache:'no-store'
+   });
+   const start=await initialized.json();
+   if(!initialized.ok||typeof start.authorization_url!=='string'||typeof start.reference!=='string')
+    throw new Error(typeof start.error==='string'?start.error:'Unable to start Paystack test checkout.');
+   const onReturn=(event:MessageEvent)=>{
+    if(event.origin!==window.location.origin||event.source!==popup||
+       event.data?.type!=='tftc-paystack-return')return;
+    checkoutCleanup.current();
+    paymentPopup.current=null;popup.close();
+    if(event.data.reference!==start.reference){
+     setBusy(false);setError('The returned payment reference did not match this checkout.');return;
+    }
+    void finishPaystackTestRegistration(start.reference);
+   };
+   window.addEventListener('message',onReturn);
+   removeListener=()=>window.removeEventListener('message',onReturn);
+   checkoutCleanup.current=()=>{
+    removeListener();
+    if(closeCheck)window.clearInterval(closeCheck);
+    checkoutCleanup.current=()=>{};
+   };
+   closeCheck=window.setInterval(()=>{
+    if(!popup.closed)return;
+    checkoutCleanup.current();
+    paymentPopup.current=null;setBusy(false);
+    setError('Checkout was closed. No registration was completed.');
+   },500);
+   popup.location.assign(start.authorization_url);
+  }catch(e){
+   checkoutCleanup.current();
+   paymentPopup.current=null;popup.close();
+   setError(e instanceof Error?e.message:'Paystack test checkout could not be started.');
+   setBusy(false);
+  }
+ }
+ async function finishPaystackTestRegistration(reference:string){
+  setReceipt(null);setError('');
+  try{
+   const response=await fetch(paymentEndpoint,{
+    method:'POST',
+    headers:{'Content-Type':'application/json',apikey:publicKey||''},
+    body:JSON.stringify({
+     action:'complete',reference,email:email.trim().toLowerCase(),password,
+     legal_name:fullName.trim(),date_of_birth:birthDate,phone:phone.trim(),
+     stage_name:stageName.trim(),city:city.trim(),state:state.trim(),category,bio:bio.trim(),
+     consent_agreed:agreed,consent_version:'TFTC-2027-v3'
+    }),
+    cache:'no-store'
+   });
+   const result=await response.json();
+   if(!response.ok)throw new Error(typeof result.error==='string'?result.error:'Payment verification failed.');
+   setReceipt(result as Receipt);
+   if(result.status==='paystack_test_success'&&result.code){
     localStorage.removeItem(TOKEN_KEY);localStorage.removeItem(CODE_KEY);
     try{await signInEmail(email,password);setPassword('');setConfirmPassword('');}
-    catch{setError('Registration succeeded, but automatic sign-in did not. Open Contestant Login and enter your new email and password.');}
+    catch{setError('The test transaction was verified, but sign-in failed. Open Contestant Login and try your credentials.');}
     router.refresh();
    }
-  }catch(e){setError(e instanceof Error?e.message:'Registration preview unavailable.');}
+  }catch(e){setError(e instanceof Error?e.message:'The test payment could not be verified.');}
   finally{setBusy(false);}
  }
- return <div className="panel demo-registration">
- <div className="eyebrow">SIMULATED REGISTRATION · ₦2,000 DEMO ONLY</div>
- <h2>Create a fictional contestant.</h2>
- <p className="muted">Use invented details only. Your fictional email is securely stored with Supabase Authentication for sign-in; your password is handled by Supabase Auth, never stored by TFTC. Phone and birth date remain only in your browser. No payment occurs.</p>
+ return <div className="panel demo-registration tftc-registration">
+ <div className="eyebrow">CONTESTANT REGISTRATION</div>
+ <h2>Apply for <em>The Face &amp; The Crown.</em></h2>
+ <p className="registration-welcome">Thank you for your interest in The Face And The Crown by Gospel Battle Wits.</p>
+ <p className="registration-welcome">This is not just a registration — it is your declaration that you are ready to represent Christ, battle with wisdom, and contend for the crown.</p>
+ <p className="registration-welcome">Enter your details carefully. Your application will remain private until reviewed by the organizer.</p>
+ <p className="muted">Your legal name, date of birth, phone number and consent record are stored in a private registration record. Your email and password are handled by Supabase Authentication; your password is never stored by TFTC. Only your public stage profile may appear after staff approval.</p>
  <div className="form-progress" role="status"><span>Registration details</span><strong>{progress} of 10 completed</strong><div className="progress-track"><i style={{width:(progress/10*100)+'%'}}/></div></div>
  <div className="registration-fields">
-  <label>Full name (fictional)<input value={fullName} onChange={e=>setFullName(e.target.value)} placeholder="Ada Example" autoComplete="off"/></label>
-  <label>Stage name <input value={stageName} onChange={e=>setStageName(e.target.value)} placeholder="Minister Demo Ada" maxLength={64}/></label>
-  <label>Date of birth (fictional)<input type="date" value={birthDate} onChange={e=>setBirthDate(e.target.value)}/></label>
-  <label>State <input value={state} onChange={e=>setState(e.target.value)} placeholder="Lagos" maxLength={60}/></label>
-  <label>City <input value={city} onChange={e=>setCity(e.target.value)} placeholder="Lagos" maxLength={60}/></label>
-  <label>Category <select value={category} onChange={e=>setCategory(e.target.value)}>{categories.map(c=><option key={c}>{c}</option>)}</select></label>
-  <label>Email for login (fictional)<input type="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="singer@example.test" autoComplete="email"/></label>
-  <label>Phone (fictional, browser-only)<input type="tel" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="08000000000" autoComplete="off"/></label>
-  <label>Choose password<input type="password" required minLength={12} maxLength={72} value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 12 characters" autoComplete="new-password"/></label>
-  <label>Confirm password<input type="password" required minLength={12} maxLength={72} value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} placeholder="Repeat your password" autoComplete="new-password"/></label>
-  <label className="field-wide">Short biography<textarea maxLength={280} rows={3} value={bio} onChange={e=>setBio(e.target.value)} placeholder="A fictional singer preparing for TFTC Live Show."/></label>
-  <label className="field-wide">Optional fictional photo preview (not uploaded)<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>{const file=e.target.files?.[0];if(!file)return;if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>2*1024*1024){setError('Choose a JPG, PNG or WebP under 2 MB.');e.target.value='';return;}setError('');setPhotoPreview(old=>{if(old)URL.revokeObjectURL(old);return URL.createObjectURL(file);});}}/>{photoPreview&&<span className="local-photo-preview"><img src={photoPreview} alt="Local fictional photo preview, never uploaded"/></span>}<small>No image is stored in this demo. Production photo upload needs secure storage and review.</small></label>
+  <label>Full legal name<input disabled={busy} required value={fullName} onChange={e=>setFullName(e.target.value)} autoComplete="name" maxLength={120}/></label>
+  <label>Stage name <input disabled={busy} required value={stageName} onChange={e=>setStageName(e.target.value)} placeholder="Name shown to the public" maxLength={64}/></label>
+  <label>Date of birth<input disabled={busy} required type="date" value={birthDate} onChange={e=>setBirthDate(e.target.value)} autoComplete="bday"/></label>
+  <label>State <input disabled={busy} value={state} onChange={e=>setState(e.target.value)} placeholder="Lagos" maxLength={60}/></label>
+  <label>City <input disabled={busy} value={city} onChange={e=>setCity(e.target.value)} placeholder="Lagos" maxLength={60}/></label>
+  <label>Category <select disabled={busy} value={category} onChange={e=>setCategory(e.target.value)}>{categories.map(c=><option key={c}>{c}</option>)}</select></label>
+  <label>Email address<input disabled={busy} type="email" required value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email" maxLength={254}/></label>
+  <label>Phone number<input disabled={busy} type="tel" required value={phone} onChange={e=>setPhone(e.target.value)} autoComplete="tel" maxLength={25}/></label>
+  <label>Choose password<input disabled={busy} type="password" required minLength={12} maxLength={72} value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 12 characters" autoComplete="new-password"/></label>
+  <label>Confirm password<input disabled={busy} type="password" required minLength={12} maxLength={72} value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} placeholder="Repeat your password" autoComplete="new-password"/></label>
+  <label className="field-wide">Biography<textarea disabled={busy} maxLength={280} rows={3} value={bio} onChange={e=>setBio(e.target.value)} placeholder="Tell us about your musical journey."/></label>
  </div>
- <label className="consent"><input type="checkbox" checked={agreed} onChange={e=>setAgreed(e.target.checked)}/> I have read and agree to the <Link href="/agreement" target="_blank" rel="noopener noreferrer">TFTC Content &amp; Media Agreement (draft preview)</Link>. I am using only invented details.</label>
- <div className="vote-summary"><span>Sample registration charge</span><strong>₦2,000 · Simulated only</strong></div>
- <div className="vote-actions">
-  <button type="button" className="btn" disabled={busy} onClick={()=>complete(true)}>{busy?'Processing…':'Simulate successful registration'}</button>
-  <button type="button" className="outline" disabled={busy} onClick={()=>complete(false)}>Simulate failed checkout</button>
+ <label className="consent"><input disabled={busy} type="checkbox" checked={agreed} onChange={e=>setAgreed(e.target.checked)}/> I have read and agree to the <Link href="/agreement" target="_blank" rel="noopener noreferrer">TFTC Content &amp; Media Agreement</Link> and privacy notice.</label>
+ <div className="vote-summary"><span>Registration charge</span><strong>₦2,000</strong></div>
+ <div className="registration-fields">
+  <div className="field-wide"><h3>Payment</h3><p className="muted">Paystack test transactions do not collect the ₦2,000 fee. Any test application remains pending staff review.</p></div>
+  {process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY?.startsWith('pk_test_')
+   ?<button type="button" className="btn field-wide" disabled={busy} onClick={()=>void startPaystackTestCheckout()}>{busy?'Waiting for Paystack…':'Continue to Paystack'}</button>
+   :<p className="muted field-wide">Registration is unavailable until Paystack test mode is configured.</p>}
  </div>
  {error&&<p role="alert" className="vote-alert vote-error">{error}</p>}
- {receipt&&<div className={receipt.status==='simulated_success'?'vote-alert vote-success':'vote-alert vote-failure'} role="status">
-  <strong>{receipt.status==='simulated_success'?'Your fictional registration is approved':'Simulated checkout failed. No contestant was registered.'}</strong>
+ {receipt&&<div className="vote-alert vote-success" role="status">
+  <strong>Your application was received.</strong>
   <p>Transaction reference: <code>{receipt.reference}</code></p>
-  {receipt.code&&<><p>Contestant ID: <b>{receipt.code}</b></p>
-  <p><strong>Your email and password are now your login credentials.</strong></p>
-  <div className="actions"><button className="outline" type="button" onClick={()=>void copyValue(contestantUrl(receipt.code!),'Voting link')}>Copy my voting link</button><Link href="/login" className="outline">Contestant Login</Link></div>{copied&&<p className="fine-print" role="status">{copied}</p>}
-  <p className="muted">Sign in using your fictional email and the password you created. No private access code is required for new registrations.</p>
-  <div className="actions"><Link href="/dashboard" className="btn">Open my demo dashboard</Link><Link href={'/contestant/'+receipt.code} className="outline">View public profile</Link>
-  <button type="button" className="outline registration-preview-trigger" onClick={()=>setShowConfirmation(v=>!v)}>{showConfirmation?'Hide confirmation previews':'Preview email and SMS'}</button>
-  </div>
-  {showConfirmation&&<div className="registration-confirmations">
-   <div><h4>Sample registration email (not sent)</h4>
-    <p><strong>Subject:</strong> Welcome to TFTC Live Show! Your Contestant ID is {receipt.code}</p>
-    <p>Hi {fullName},</p><p>Your fictional registration for TFTC LIVE SHOW 2027 is confirmed.</p>
-    <p>Stage name: {stageName}<br/>Contestant ID: {receipt.code}<br/>Status: Approved (demo)</p>
-    <p>Public profile: {typeof window!=='undefined'?contestantUrl(receipt.code):'Your public TFTC contestant link'}</p>
-    <p>Voting runs from 3 February to 2 March 2027. Finale: 14 March 2027.</p>
-    <small>Preview only. No email was sent to {email}.</small>
-   </div>
-   <div><h4>Sample SMS (not sent)</h4><p>TFTC LIVE SHOW 2027 DEMO: Your registration is confirmed. Your fictional contestant ID is {receipt.code}. Share your public voting profile to invite supporters.</p><small>Preview only. No SMS was sent to {phone}.</small></div>
-  </div>}</>}
+  <p>Your application is pending staff review. Checkout is in test mode and has not collected the registration fee.</p>
+  <p><Link href="/login" className="text-link">Sign in to your account</Link></p>
  </div>}
- <p className="fine-print">Demo registration does not collect money or approve a real competitor. Public fictional profiles can be seen by other visitors. Keep personal information out of this test.</p>
+ <p className="fine-print">Paystack is in test mode; no registration fee is collected. Your personal details are stored privately for application review and are not published in the public directory unless staff approves your application.</p>
  </div>;
 }
 
@@ -205,7 +263,7 @@ export function MyDemoDashboard(){
   const token=jwt?null:localStorage.getItem(TOKEN_KEY);
   if(!jwt&&!token){setError('Sign in to edit your profile.');return;}
   if(!draft.name.trim()||!draft.city.trim()||!draft.state.trim()||!draft.category){
-   setError('Complete the public fictional profile fields.');return;
+   setError('Complete the public profile fields.');return;
   }
   setSaving(true);setError('');setMessage('');
   try{
@@ -213,9 +271,9 @@ export function MyDemoDashboard(){
    if(jwt)await emailAccountRequest('auth_update_profile',payload);
    else await demoRequest({action:'update_profile',access_token:token,...payload});
    const updated=(jwt?await emailAccountRequest('auth_account'):await demoRequest({action:'login',access_token:token})) as unknown as Account;
-   setAccount(updated);setEditing(false);setMessage('Your fictional public profile has been saved to the shared demo database.');
+   setAccount(updated);setEditing(false);setMessage('Your public profile has been saved.');
    router.refresh();
-  }catch(e){setError(e instanceof Error?e.message:'Could not save the fictional profile.');}
+  }catch(e){setError(e instanceof Error?e.message:'Could not save the profile.');}
   finally{setSaving(false);}
  }
  async function copyVotingLink(){
@@ -235,19 +293,19 @@ export function MyDemoDashboard(){
   router.refresh();
  }
  const fmt=(n:number)=>n.toLocaleString('en-NG');
- if(pending)return <div className="panel"><p>Loading your fictional contestant account…</p></div>;
+ if(pending)return <div className="panel"><p>Loading your contestant account…</p></div>;
  if(error&&!account)return <div className="panel"><p role="alert">{error}</p><Link className="btn" href="/login">Sign in with email and password</Link></div>;
- if(!account)return <div className="panel">No fictional contestant account loaded.</div>;
+ if(!account)return <div className="panel">No contestant account loaded.</div>;
  const history=account.transactions||[];
  const regDate=account.created_at?new Date(account.created_at).toLocaleDateString('en-NG',{day:'numeric',month:'long',year:'numeric'}):'Not available';
  return <div className="contestant-dashboard">
   <div className="row-buttons">
    <div>
-    <div className="eyebrow">PERSONAL CONTESTANT PREVIEW</div>
+    <div className="eyebrow">{account.simulated?'PERSONAL CONTESTANT PREVIEW':'CONTESTANT ACCOUNT'}</div>
     <h2>Welcome, {account.name}.</h2>
     <p className="muted">{account.code} · {account.city}, {account.state} · <strong>{account.status}</strong></p>
    </div>
-   <div className="actions">{account.status==='approved'&&<button className="outline" type="button" onClick={copyVotingLink}>Copy voting link</button>}<button className="outline" type="button" onClick={logout}>Sign out of demo</button></div>
+   <div className="actions">{account.status==='approved'&&<button className="outline" type="button" onClick={copyVotingLink}>Copy voting link</button>}<button className="outline" type="button" onClick={logout}>Sign out</button></div>
   </div>
   <div className="stats dashboard-stats">
    <div><small>My credited votes</small><strong>{fmt(account.votes)}</strong></div>
@@ -266,21 +324,21 @@ export function MyDemoDashboard(){
    <div className="dashboard-columns">
     <section className="panel account-detail">
      <div className="eyebrow">COMPETITION STATUS</div><h3>My journey toward the crown.</h3>
-     <div className="dashboard-info-row"><span>Participation</span><strong>{account.status==='approved'?'Eligible fictional contestant':account.status}</strong></div>
+     <div className="dashboard-info-row"><span>Application status</span><strong>{account.status==='approved'?(account.simulated?'Eligible demo contestant':'Approved contestant'):account.status==='pending'?'Pending staff review':account.status}</strong></div>
      <div className="dashboard-info-row"><span>Leaderboard</span><strong>{account.rank&&account.rank<=20?'Within provisional Top 20':account.rank?'Below Top 20 cutoff':'Not eligible'}</strong></div>
      <div className="dashboard-info-row"><span>Registration date</span><strong>{regDate}</strong></div>
-     <div className="dashboard-info-row"><span>Successful mock purchases</span><strong>{fmt(account.supporter_transactions)}</strong></div>
+     <div className="dashboard-info-row"><span>Successful simulated vote purchases</span><strong>{fmt(account.supporter_transactions)}</strong></div>
     </section>
     <section className="panel account-detail">
      <div className="eyebrow">SHARE YOUR PROFILE</div><h3>Invite support for your journey.</h3>
      {account.status==='approved'?<>
      <p className="muted">Share your public contestant page. Supporters can simulate the six voting packages, and your dashboard reflects credited test votes.</p>
      <div className="actions"><button className="btn" type="button" onClick={copyVotingLink}>Copy my voting link</button><Link className="outline" href={'/contestant/'+account.code}>View public page</Link></div>
-     </>:<p className="muted">This account is not publicly listed and can no longer receive votes.</p>}
+     </>:<p className="muted">{account.status==='pending'?'Your application is being reviewed. Your profile will not be public until it is approved.':'This account is not publicly listed and cannot receive votes.'}</p>}
      <p className="fine-print">Shared test votes are not proof of real payments or verified competition eligibility.</p>
     </section>
    </div>
-   <div className="dashboard-overview-actions"><button type="button" className="outline" onClick={()=>setActiveTab('activity')}>View voting activity</button>{account.status==='approved'&&<><button type="button" className="outline" onClick={startEdit}>Edit fictional profile</button><button type="button" className="outline" onClick={()=>setActiveTab('media')}>Manage performance links</button></>}<Link className="outline" href="/leaderboard">Open leaderboard</Link></div>
+   <div className="dashboard-overview-actions"><button type="button" className="outline" onClick={()=>setActiveTab('activity')}>View voting activity</button>{account.status==='approved'&&<><button type="button" className="outline" onClick={startEdit}>Edit profile</button><button type="button" className="outline" onClick={()=>setActiveTab('media')}>Manage performance links</button></>}<Link className="outline" href="/leaderboard">Open leaderboard</Link></div>
   </>}
   {activeTab==='media'&&(account.status==='approved'?<DemoMediaManager/>:<section className="panel dashboard-panel"><h3>Media submissions archived</h3><p className="muted">No new performance links while withdrawn or inactive. Previous submissions remain available to staff.</p></section>)}
   {activeTab==='activity'&&<section className="panel dashboard-panel">
@@ -301,22 +359,22 @@ export function MyDemoDashboard(){
    <div className="dashboard-profile-heading"><div><div className="eyebrow">MY PUBLIC DETAILS</div><h3>Profile information.</h3></div>{!editing&&account.status==='approved'&&<button type="button" className="btn" onClick={startEdit}>Edit profile</button>}</div>
    {editing?
     <div className="dashboard-edit-form">
-     <label>Fictional stage name<input maxLength={64} value={draft.name} onChange={e=>setDraft(v=>({...v,name:e.target.value}))}/></label>
+     <label>Stage name<input maxLength={64} value={draft.name} onChange={e=>setDraft(v=>({...v,name:e.target.value}))}/></label>
      <label>City<input maxLength={60} value={draft.city} onChange={e=>setDraft(v=>({...v,city:e.target.value}))}/></label>
      <label>State<input maxLength={60} value={draft.state} onChange={e=>setDraft(v=>({...v,state:e.target.value}))}/></label>
      <label>Category<select value={draft.category} onChange={e=>setDraft(v=>({...v,category:e.target.value}))}>{categories.map(c=><option key={c}>{c}</option>)}</select></label>
-     <label className="field-wide">Fictional biography<textarea rows={4} maxLength={280} value={draft.bio} onChange={e=>setDraft(v=>({...v,bio:e.target.value}))}/></label>
-     <div className="actions field-wide"><button className="btn" disabled={saving} type="button" onClick={saveProfile}>{saving?'Saving…':'Save demo changes'}</button><button className="outline" disabled={saving} type="button" onClick={()=>{setEditing(false);setError('');}}>Cancel</button></div>
+     <label className="field-wide">Biography<textarea rows={4} maxLength={280} value={draft.bio} onChange={e=>setDraft(v=>({...v,bio:e.target.value}))}/></label>
+     <div className="actions field-wide"><button className="btn" disabled={saving} type="button" onClick={saveProfile}>{saving?'Saving…':'Save changes'}</button><button className="outline" disabled={saving} type="button" onClick={()=>{setEditing(false);setError('');}}>Cancel</button></div>
     </div>
    :<div className="dashboard-profile-preview">
      <div className="dashboard-info-row"><span>Stage name</span><strong>{account.name}</strong></div>
      <div className="dashboard-info-row"><span>City / state</span><strong>{account.city}, {account.state}</strong></div>
      <div className="dashboard-info-row"><span>Category</span><strong>{account.category}</strong></div>
      <div className="dashboard-info-row"><span>Registration ID</span><strong>{account.code}</strong></div>
-     <div className="dashboard-info-row"><span>Sample biography</span><strong>{account.bio||'No sample biography yet'}</strong></div>
+     <div className="dashboard-info-row"><span>Biography</span><strong>{account.bio||'No biography added'}</strong></div>
      {account.status==='approved'&&<div className="actions"><Link href={'/contestant/'+account.code} className="outline">Open public profile</Link></div>}
     </div>}
-   <p className="fine-print">The name, city, state, category and biography are public fictional details. Vote counts, rankings and status cannot be edited by contestants.</p>
+   <p className="fine-print">{account.simulated?'The name, city, state, category and biography are public demonstration details.':'Only approved public profile details appear in the directory.'} Vote counts, rankings and status cannot be edited by contestants.</p>
   </section>}
   {activeTab==='profile'&&<WithdrawAccount code={account.code} name={account.name} status={account.status} onWithdraw={refreshAfterWithdrawal}/>}
   <p className="fine-print">Access-code login is for an interactive prototype. A real competition must use stronger individual authentication and permission controls.</p>

@@ -20,13 +20,36 @@ const clauses=[
 
 export default function InformationPage({section}:{section:'about'|'rules'|'agreement'|'privacy'|'contact'}){
  if(section==='about')return <main className="wrap section info-page">
-  <div className="eyebrow">ABOUT THE EXPERIENCE</div><h1>The Face &amp; The Crown Live Show.</h1>
-  <p className="intro">Presented by Gospel Battle Wits, TFTC is a competition concept designed to celebrate emerging gospel music talent, develop community participation and spotlight the final 20 contestants.</p>
-  <div className="info-feature"><div className="eyebrow">THE 2027 EDITION</div><h2>One stage. Many voices. One crown.</h2><p>Explore a contestant's journey from application to a personal profile, public supporter voting, the leaderboard and the grand finale. This public website is a connected fictional prototype, not the real competition.</p>
-   <div className="actions"><Link className="btn" href="/contestants">Meet the contestants</Link><Link className="outline" href="/leaderboard">Explore rankings</Link></div></div>
-  <h2>How the competition works</h2><div className="info-stage-grid">{stages.map((x,i)=><article key={x.name}><span>{String(i+1).padStart(2,'0')}</span><h3>{x.name}</h3><b>{x.date}</b><p>{x.detail}</p></article>)}</div>
-  <h2>Prizes</h2><div className="info-prize-row"><div><span>1st prize</span><strong>₦500,000</strong></div><div><span>2nd prize</span><strong>₦300,000</strong></div><div><span>3rd prize</span><strong>₦100,000</strong></div></div>
-  <p className="fine-print">All dates are in West Africa Time (UTC+1). Prize values and the event format are taken from website brief version 3 and remain subject to client confirmation.</p>
+  <div className="eyebrow">ABOUT US</div>
+  <h1>Gospel Battle Wits Presents... <em>The Face and the Crown.</em></h1>
+  <p className="intro">A Christian platform raising a generation that knows the Word, loves God boldly, and uses its talents for His glory. We believe faith is not boring. Faith is a battle. And in this battle, wisdom wins.</p>
+  <div className="info-feature about-feature">
+   <div className="eyebrow">WHAT IS THE FACE AND THE CROWN?</div>
+   <h2>More than a contest. <em>A battle of faith, wisdom, talent and speed.</em></h2>
+   <p><strong>The Face</strong> represents your identity in Christ—who you stand for and who you show to the world. <strong>The Crown</strong> represents your reward—the honour that comes to those who stand firm, fight well, and finish strong.</p>
+   <div className="actions"><Link className="btn" href="/register">Join the battle</Link><Link className="outline" href="/contestants">Meet the contestants</Link></div>
+  </div>
+  <div className="about-purpose-grid">
+   <article><span>OUR MISSION</span><h2>Discover, train, and crown believers.</h2><p>Represent Christ with excellence in your church, school, community, and beyond.</p></article>
+   <article><span>OUR VISION</span><h2>Fall in love with the Word again.</h2><p>Discover God-given talents and become bold ambassadors for the Kingdom.</p></article>
+  </div>
+  <h2>What we do</h2>
+  <div className="info-stage-grid about-battles">
+   <article><span>01 / WITS</span><h3>Battle of Wits</h3><p>Bible quizzes, scripture challenges, and faith debates that sharpen the mind.</p></article>
+   <article><span>02 / TALENT</span><h3>Battle of Talent</h3><p>Gospel music, gospel trivia, gospel games, and creative arts that glorify God.</p></article>
+   <article><span>03 / CHARACTER</span><h3>Battle of Character</h3><p>Leadership, discipline, and godly living that prove true royalty.</p></article>
+   <article><span>04 / CROWN</span><h3>Battle for the Crown</h3><p>Grow on the stage, belong to a family, and contend for the honour set before you.</p></article>
+  </div>
+  <div className="about-join">
+   <div><div className="eyebrow">WHY JOIN US?</div><h2>Your voice matters. Your talent matters. Your faith matters.</h2></div>
+   <p>The Face and the Crown gives you a stage to grow, a family to belong to, and a crown to contend for.</p>
+  </div>
+  <div className="info-feature about-final">
+   <div className="eyebrow">THE CALL</div>
+   <h2>We are not looking for perfect people.</h2>
+   <p>We are looking for willing hearts. Are you ready to show your face and claim your crown?</p>
+   <div className="actions"><Link className="btn" href="/register">Enter the contest</Link><Link className="outline" href="/rules">Read the rules</Link></div>
+  </div>
  </main>;
  if(section==='rules')return <main className="wrap section info-page">
   <div className="eyebrow">HOW THE CONTEST WORKS</div><h1>Competition rules.</h1>
@@ -41,7 +64,7 @@ export default function InformationPage({section}:{section:'about'|'rules'|'agre
   </div>
   <h2>Proposed voting packages</h2>
   <div className="info-bundles">{bundles.map(([name,price])=><div key={name}><strong>{name}</strong><span>{price}</span></div>)}</div>
-  <div className="info-feature"><h3>Important demo distinction</h3><p>This preview has no Paystack checkout, real refunds or live prize eligibility. The buttons record fictional simulated transactions only. The actual competition must verify payment references and enforce dates and consent before launch.</p><Link href="/agreement" className="outline">Read draft Content &amp; Media Agreement</Link></div>
+  <div className="info-feature"><h3>Important demo distinction</h3><p>This preview uses Paystack test mode only: no registration fee is collected, there are no real refunds or live prize eligibility, and supporter votes are simulated. The actual competition must verify payment references and enforce dates and approved consent before launch.</p><Link href="/agreement" className="outline">Read draft Content &amp; Media Agreement</Link></div>
  </main>;
  if(section==='agreement')return <main className="wrap section info-page">
   <div className="eyebrow">DRAFT FOR LEGAL AND CLIENT REVIEW · VERSION 3</div><h1>Content &amp; Media Agreement.</h1>
@@ -50,17 +73,17 @@ export default function InformationPage({section}:{section:'about'|'rules'|'agre
   <div className="info-feature"><strong>Client and lawyer review needed</strong><p>The original brief proposes broad, irrevocable media rights, non-refundable fees and organizer discretion. A qualified Nigerian lawyer should review the final contract and applicable data-protection requirements before any real contestant accepts it.</p><Link href="/register" className="outline">Return to demo registration</Link></div>
  </main>;
  if(section==='privacy')return <main className="wrap section info-page">
-  <div className="eyebrow">DEMONSTRATION DATA PROTECTION</div><h1>Privacy and data.</h1>
-  <p className="intro">This page explains the fictional TFTC development preview. The client must approve a complete production privacy policy before collecting actual registrations or payments.</p>
+  <div className="eyebrow">REGISTRATION DATA</div><h1>Privacy and data.</h1>
+  <p className="intro">Registration collects applicant details to process and review an application. The current checkout is in Paystack test mode and does not collect the registration fee.</p>
   <div className="info-rule-grid">
-   <article><h3>What is stored?</h3><p>Fictional stage names, public profile details, mock vote and registration transactions, test settings, consent-version records and account links are stored in the dedicated Supabase demo database. Fictional sign-in email addresses are stored separately in Supabase Authentication.</p></article>
-   <article><h3>What is not uploaded?</h3><p>The registration preview does not submit or save the fictional phone number, date of birth, full legal name or selected photograph. Only a fictional email is saved in Supabase Authentication for account login.</p></article>
-   <article><h3>Account access</h3><p>New contestants use email and password handled by Supabase Authentication. TFTC does not store plaintext passwords. The browser keeps a renewable login session; previously registered testers can temporarily use or link their old private demo access code.</p></article>
-   <article><h3>Anti-abuse signals</h3><p>The demo records limited hashed network fingerprints to discourage repeated automated test transactions. It does not provide full production fraud protection.</p></article>
-   <article><h3>Sharing and publication</h3><p>Public fictional profiles and aggregate simulated vote totals can be viewed by anyone who has the preview URL. Private access codes should never be posted publicly.</p></article>
-   <article><h3>Future production requirements</h3><p>Actual user privacy notices, retention and deletion procedures, lawful-basis assessment, data subject rights, storage access rules and provider agreements need client and legal approval.</p></article>
+   <article><h3>Information collected</h3><p>The application stores legal name, date of birth, phone number, email, stage name, location, category, biography, consent version and timestamp, and the Paystack transaction reference. Passwords are handled by Supabase Authentication and are not stored by TFTC.</p></article>
+   <article><h3>Private application details</h3><p>Legal name, date of birth, phone number and consent record are stored in a private table with row-level security and no browser-role access. They are not included in public profile or contestant-account responses.</p></article>
+   <article><h3>Public profile</h3><p>Stage name, city, state, category and biography remain private while an application is pending. Staff approval is required before those details appear in the public directory.</p></article>
+   <article><h3>Payment status</h3><p>Paystack test mode is configured for this build. Test transactions do not collect money. The registration fee is not considered paid by a test transaction.</p></article>
+   <article><h3>Account and communications</h3><p>Email confirmation, password recovery, SMS and registration emails are not currently configured. Do not rely on this build for account recovery or official notices.</p></article>
+   <article><h3>Retention and support</h3><p>This application does not automatically delete registration records. Deletion requests and retention periods must be handled under the organizer’s approved policy.</p></article>
   </div>
-  <p className="fine-print">No real payment gateway or TFTC confirmation/SMS service is connected. Demo email addresses must use example.test, example.com, example.net or example.org. Confirmation emails are not sent; password recovery and verified delivery remain production work. Do not submit actual personal data to this public demo.</p>
+  <p className="fine-print">Do not treat a Paystack test transaction as payment or a test registration as an accepted competition entry.</p>
  </main>;
  return <main className="wrap section info-page">
   <div className="eyebrow">ORGANIZER SUPPORT</div><h1>Contact the TFTC team.</h1>

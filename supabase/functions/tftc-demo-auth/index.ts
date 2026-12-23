@@ -3,7 +3,8 @@ const allowedOrigins = [
  /^https:\/\/tftc-platform-dev\.vercel\.app$/,
  /^https:\/\/tftc-platform-[a-z0-9-]+\.vercel\.app$/,
  /^https:\/\/tftc-platform-[a-z0-9-]+-koriai\.vercel\.app$/,
- /^http:\/\/localhost:3000$/
+ /^http:\/\/localhost:3000$/,
+ /^http:\/\/127\.0\.0\.1:3000$/
 ];
 const allowed=(origin:string|null)=>!origin||allowedOrigins.some(x=>x.test(origin));
 const cors=(origin:string|null)=>({
@@ -20,7 +21,7 @@ Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers:cors(origin)});
  if(req.method!=="POST")return send({error:"POST only."},405,origin);
  let publishable="";
- try{publishable=JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS")||"{}").default||"";}catch{}
+ try{publishable=JSON.parse(Deno.env.get("TFTC_PUBLISHABLE_KEYS")||"{}").default||"";}catch{}
  if(!publishable||req.headers.get("apikey")!==publishable)return send({error:"Demo API key invalid."},401,origin);
  const url=Deno.env.get("SUPABASE_URL"),secret=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
  if(!url||!secret)return send({error:"Demo account service unavailable."},503,origin);
@@ -120,12 +121,14 @@ Deno.serve(async(req:Request)=>{
   const access=authorization.startsWith("Bearer ")?authorization.slice(7):"";
   if(access.length<30||access.length>4096)return send({error:"Sign in with your email and password."},401,origin);
   let ownerId="";
+  let realRegistration=false;
   try{
    const verified=await fetch(url+"/auth/v1/user",{headers:{apikey:publishable,Authorization:"Bearer "+access},signal:AbortSignal.timeout(12000)});
    if(!verified.ok)return send({error:"Session expired. Sign in again."},401,origin);
    const user=await verified.json();
    if(!isUuid(user.id)||user.is_anonymous===true)return send({error:"An authenticated contestant is required."},401,origin);
    ownerId=user.id;
+   realRegistration=user.app_metadata?.tftc_registration_mode==="paystack_test";
   }catch{return send({error:"Unable to verify the account session."},503,origin);}
   const action=String(input.action).slice(5);
   const data:Record<string,unknown>={};
@@ -145,7 +148,7 @@ Deno.serve(async(req:Request)=>{
     const txs=await rest("vote_transactions?select=reference,votes,amount_naira,payment_status,created_at&contestant_id=eq."+encodeURIComponent(account.id)+"&order=created_at.desc&limit=30");
     const ranked=await rest("contestants?select=id,contestant_code&status=eq.approved&order=vote_total.desc,last_vote_at.asc.nullslast,contestant_code.asc");
     const rank=ranked.findIndex((row:{id:string})=>row.id===account.id);
-    return send({code:account.contestant_code,name:account.stage_name,city:account.city,state:account.state,category:account.category,bio:account.bio,status:account.status,votes:account.vote_total,rank:rank>=0?rank+1:null,supporter_transactions:txs.filter((t:{payment_status:string})=>t.payment_status==="simulated_success").length,transactions:txs.map((t:{payment_status:string,[key:string]:unknown})=>({reference:t.reference,votes:t.votes,amount_naira:t.amount_naira,status:t.payment_status,created_at:t.created_at})),created_at:account.created_at,simulated:true},200,origin);
+    return send({code:account.contestant_code,name:account.stage_name,city:account.city,state:account.state,category:account.category,bio:account.bio,status:account.status,votes:account.vote_total,rank:rank>=0?rank+1:null,supporter_transactions:txs.filter((t:{payment_status:string})=>t.payment_status==="simulated_success").length,transactions:txs.map((t:{payment_status:string,[key:string]:unknown})=>({reference:t.reference,votes:t.votes,amount_naira:t.amount_naira,status:t.payment_status,created_at:t.created_at})),created_at:account.created_at,simulated:!realRegistration},200,origin);
    }
    if(action==="update_profile"){
     const name=String(data.stage_name||"").trim(),city=String(data.city||"").trim(),region=String(data.state||"").trim(),category=String(data.category||""),bio=String(data.bio||"").trim();

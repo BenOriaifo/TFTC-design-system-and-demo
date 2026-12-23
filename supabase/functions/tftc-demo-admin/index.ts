@@ -20,7 +20,7 @@ Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers:headers(origin)});
  if(req.method!=="POST")return send({error:"POST only."},405,origin);
  let appKey="";
- try{appKey=JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS")||"{}").default||"";}catch{}
+ try{appKey=JSON.parse(Deno.env.get("TFTC_PUBLISHABLE_KEYS")||"{}").default||"";}catch{}
  if(!appKey||req.headers.get("apikey")!==appKey)return send({error:"Invalid demo application key."},401,origin);
  const url=Deno.env.get("SUPABASE_URL"),key=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
  if(!url||!key)return send({error:"Admin preview service is unavailable."},503,origin);

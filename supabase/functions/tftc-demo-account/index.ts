@@ -20,7 +20,7 @@ Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers:cors(origin)});
  if(req.method!=="POST")return send({error:"POST only."},405,origin);
  let publishable="";
- try{publishable=JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS")||"{}").default||"";}catch{}
+ try{publishable=JSON.parse(Deno.env.get("TFTC_PUBLISHABLE_KEYS")||"{}").default||"";}catch{}
  if(!publishable||req.headers.get("apikey")!==publishable)return send({error:"Demo API key invalid."},401,origin);
  const url=Deno.env.get("SUPABASE_URL"),secret=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
  if(!url||!secret)return send({error:"Demo account service unavailable."},503,origin);
