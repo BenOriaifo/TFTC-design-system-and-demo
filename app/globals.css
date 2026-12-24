@@ -460,6 +460,36 @@ button{font:inherit}
 .vote-receipt-actions{display:flex;flex-direction:column;align-items:flex-start;gap:9px;margin-top:14px}
 .vote-receipt-actions a{font-size:12px;font-weight:800;color:#0066ff;text-decoration:underline}
 
+/* Phase 1: public voting, auditions and sharing */
+.mock-voting{background:var(--bg-900,#111116);border:1px solid rgba(216,173,39,.28);color:var(--text,#f6f4ef)}
+.mock-voting h2{font-family:var(--font-sora),Inter,system-ui,sans-serif}
+.mock-voting .eyebrow{color:var(--gold,#d8ad27)}
+.mock-voting .muted,.mock-voting .fine-print{color:var(--muted,#a5a3ad)}
+.mock-voting .vote-current{background:var(--bg-800,#17171d);border:1px solid rgba(255,255,255,.10)}
+.mock-voting .vote-current span{color:var(--muted,#a5a3ad)}
+.mock-voting .vote-current strong{color:var(--gold,#d8ad27)}
+.mock-voting .selection{grid-template-columns:repeat(3,minmax(0,1fr))}
+.mock-voting .selection .bundle{background:var(--bg-950,#0b0b0e);border:1px solid rgba(255,255,255,.12);color:var(--text,#f6f4ef);min-height:88px;padding:16px;border-radius:12px}
+.mock-voting .selection .bundle.selected{background:rgba(216,173,39,.12);border-color:var(--gold,#d8ad27);color:var(--gold,#d8ad27);box-shadow:0 0 0 1px var(--gold,#d8ad27)}
+.mock-voting .mock-supporter-fields{background:var(--bg-950,#0b0b0e);border:1px solid rgba(255,255,255,.12)}
+.mock-voting .mock-supporter-fields input{background:var(--bg-800,#17171d);border:1px solid rgba(255,255,255,.16);color:var(--text,#f6f4ef)}
+.mock-voting .mock-supporter-fields label{color:var(--muted-strong,#d8dfe9)}
+.mock-voting .vote-summary{border-bottom:1px solid rgba(255,255,255,.12);color:var(--muted-strong,#d8dfe9)}
+.mock-voting .vote-summary strong{color:var(--gold,#d8ad27)}
+.mock-voting .btn{background:var(--gold,#d8ad27);border:1px solid var(--gold,#d8ad27);color:#0b0b0e;min-height:48px;box-shadow:none}
+.mock-voting .outline{background:transparent;border:1px solid rgba(216,173,39,.55);color:var(--text,#f6f4ef);min-height:48px}
+.vote-confirmation{margin-top:14px;padding:18px;border:1px solid rgba(216,173,39,.42);border-radius:16px;background:var(--bg-800,#17171d)}
+.vote-confirmation>strong{display:block;color:var(--gold,#d8ad27);margin-bottom:4px}
+.vote-confirmation p{margin:0;color:var(--muted-strong,#d8dfe9)}
+.profile-media-section{background:var(--bg-900,#111116);border:1px solid rgba(255,255,255,.12)}
+.profile-media-section>.eyebrow,.additional-media-heading{color:var(--gold,#d8ad27)}
+.profile-media-section .official-audition{background:var(--bg-800,#17171d);border:1px solid rgba(216,173,39,.35)}
+.official-audition-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.official-audition-heading small{color:var(--muted,#a5a3ad)}
+.additional-media-heading{margin-top:28px}
+.profile-share .outline,.profile-share .btn{min-height:48px}
+@media(max-width:570px){.mock-voting .selection{grid-template-columns:repeat(2,minmax(0,1fr))}.official-audition-heading{align-items:flex-start;flex-direction:column}}
+
 /* Keyboard-friendly fictional account access forms. */
 .staff-access-form,.contestant-access-form{display:grid;gap:12px;margin:18px 0}
 .staff-access-form>label,.contestant-access-form>label{font-size:12px;font-weight:750;color:#2b3850}
@@ -532,6 +562,8 @@ button{font:inherit}
 .tftc-auth-shell .contestant-access-form input{background:var(--bg-950);border:1px solid rgba(255,255,255,.16);color:var(--text)}
 .tftc-auth-shell .contestant-access-form input:focus{border-color:var(--gold);outline:3px solid rgba(212,175,55,.14)}
 .tftc-email-login .login-reveal{color:var(--gold)}
+.reset-password-panel{max-width:620px;margin:0 auto}
+.reset-password-panel h1{font-size:clamp(36px,5vw,52px);letter-spacing:-.05em}
 .tftc-email-login .btn{background:var(--gold);border-color:var(--gold);color:var(--bg-950);box-shadow:none}
 .auth-register-link{display:flex;gap:8px;flex-wrap:wrap;margin-top:22px;padding-top:18px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
 .auth-register-link a{color:var(--gold);font-weight:800}

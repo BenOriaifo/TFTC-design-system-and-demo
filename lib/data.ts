@@ -30,15 +30,15 @@ export async function getDemoSettings():Promise<DemoSettings>{
  }catch{return fallback;}
 }
 
-export type ApprovedMedia={id:string;title:string;url:string;kind:'youtube'|'soundcloud';youtubeId:string|null};
+export type ApprovedMedia={id:string;title:string;url:string;kind:'youtube'|'soundcloud';youtubeId:string|null;mediaRole:'official_audition'|'additional'|'other';reviewedAt:string|null};
 export async function getApprovedMedia(code:string):Promise<ApprovedMedia[]>{
  const host=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
  if(!host||!key||!/^TFTC-[0-9]{4}$/.test(code))return [];
  try{
-  const response=await fetch(host+'/rest/v1/contestant_media?select=id,title,source_url,source_kind,youtube_id&status=eq.approved&contestant_code=eq.'+encodeURIComponent(code)+'&order=submitted_at.desc',
+  const response=await fetch(host+'/rest/v1/contestant_media?select=id,title,source_url,source_kind,youtube_id,media_role,reviewed_at&status=eq.approved&contestant_code=eq.'+encodeURIComponent(code)+'&order=submitted_at.desc',
    {headers:{apikey:key},cache:'no-store'});
   if(!response.ok)return [];
-  const records=await response.json() as Array<{id:string;title:string;source_url:string;source_kind:string;youtube_id:string|null}>;
-  return records.map(x=>({id:x.id,title:x.title,url:x.source_url,kind:x.source_kind==='soundcloud'?'soundcloud':'youtube',youtubeId:x.youtube_id&&/^[A-Za-z0-9_-]{11}$/.test(x.youtube_id)?x.youtube_id:null}));
+  const records=await response.json() as Array<{id:string;title:string;source_url:string;source_kind:string;youtube_id:string|null;media_role:string|null;reviewed_at:string|null}>;
+  return records.map(x=>({id:x.id,title:x.title,url:x.source_url,kind:x.source_kind==='soundcloud'?'soundcloud':'youtube',youtubeId:x.youtube_id&&/^[A-Za-z0-9_-]{11}$/.test(x.youtube_id)?x.youtube_id:null,mediaRole:x.media_role==='official_audition'?'official_audition':x.media_role==='other'?'other':'additional',reviewedAt:x.reviewed_at}));
  }catch{return [];}
 }

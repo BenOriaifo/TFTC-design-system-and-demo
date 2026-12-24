@@ -28,6 +28,23 @@ export async function signInEmail(email:string,password:string){
  if(!address||!password)throw Error('Enter your email and password.');
  return authToken('password',{email:address,password});
 }
+export async function requestEmailRecovery(email:string){
+ const address=email.trim().toLowerCase();
+ if(!address)throw Error('Enter your email address.');
+ const r=await fetch(base+'/auth/v1/recover',{method:'POST',headers:headers(),body:JSON.stringify({
+ email:address,
+ redirect_to:typeof window==='undefined'?undefined:window.location.origin+'/reset-password'
+ }),cache:'no-store'});
+ if(!r.ok){let data:Record<string,unknown>={};try{data=await r.json()}catch{};throw Error(typeof data.error_description==='string'?data.error_description:'Could not send the password recovery email.');}
+}
+export async function updatePasswordWithRecovery(password:string){
+ const token=await getEmailAccessToken();
+ if(!token)throw Error('Your recovery link is invalid or expired. Request a new email.');
+ if(password.length<12||password.length>72||!/[A-Za-z]/.test(password)||!/[0-9]/.test(password))throw Error('Use a password of 12 to 72 characters containing letters and numbers.');
+ const r=await fetch(base+'/auth/v1/user',{method:'PUT',headers:{...headers(),Authorization:'Bearer '+token},body:JSON.stringify({password}),cache:'no-store'});
+ let data:Record<string,unknown>={};try{data=await r.json()}catch{}
+ if(!r.ok)throw Error(typeof data.error_description==='string'?data.error_description:'Could not update your password.');
+}
 export async function getEmailAccessToken():Promise<string|null>{
  const s=read();if(!s)return null;
  if(s.expires_at>Date.now()+60000)return s.access_token;

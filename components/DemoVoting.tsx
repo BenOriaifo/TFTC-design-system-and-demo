@@ -18,14 +18,15 @@ export function DemoVoting({code,name,initialVotes}:{code:string;name:string;ini
   const [busy,setBusy]=useState(false);
   const [receipt,setReceipt]=useState<Receipt|null>(null);
   const [error,setError]=useState('');
-  const [supporter,setSupporter]=useState({name:'Demo Supporter',email:'supporter@example.test',phone:'08000000000'});
+  const [supporter,setSupporter]=useState({name:'',email:'',phone:''});
+  const [confirming,setConfirming]=useState(false);
   const bundle=bundles.find(x=>x.votes===selected)!;
   const host=process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   useEffect(()=>{setTotal(initialVotes)},[initialVotes]);
   async function submit(success:boolean){
     setError('');setReceipt(null);
-    if(!supporter.name.trim()||!/^\S+@\S+\.\S+$/.test(supporter.email)||!supporter.phone.trim()){setError('Complete the fictional supporter details before continuing.');return;}
+    if(!supporter.name.trim()||!/^\S+@\S+\.\S+$/.test(supporter.email)||!supporter.phone.trim()){setError('Complete the supporter details before continuing.');return;}
     if(!host||!key){setError('The shared demo voting service is not yet configured.');return;}
     if(!globalThis.crypto?.randomUUID){setError('A modern browser is needed for this test.');return;}
     setBusy(true);
@@ -51,11 +52,11 @@ export function DemoVoting({code,name,initialVotes}:{code:string;name:string;ini
     }finally{setBusy(false);}
   }
   return <div className="panel mock-voting">
-    <span className="eyebrow">DEMO VOTING · NO REAL PAYMENTS</span>
+    <span className="eyebrow">SUPPORT THIS CONTESTANT</span>
     <h2>Support {name}.</h2>
-    <p className="muted">Select an official voting bundle. A simulated success credits the shared demo ledger in Supabase; a simulated failure credits nothing.</p>
-    <div className="vote-current"><span>Current demonstration votes</span><strong>{total.toLocaleString('en-NG')}</strong></div>
-    <div className="demo-vote-steps"><span>1 · Choose votes</span><span>2 · Enter sample supporter details</span><span>3 · Simulate checkout</span></div><div className="packages selection" role="group" aria-label="Voting packages">
+    <p className="muted">Select an official voting bundle, review the checkout summary, then complete the current simulated transaction.</p>
+    <div className="vote-current"><span>Current vote total</span><strong>{total.toLocaleString('en-NG')}</strong></div>
+    <div className="demo-vote-steps"><span>1 · Choose votes</span><span>2 · Supporter details</span><span>3 · Confirm</span></div><div className="packages selection" role="group" aria-label="Voting packages">
       {bundles.map(b=><button type="button" key={b.votes} disabled={busy}
         aria-pressed={selected===b.votes}
         className={selected===b.votes?'bundle selected':'bundle'}
@@ -64,16 +65,14 @@ export function DemoVoting({code,name,initialVotes}:{code:string;name:string;ini
         <strong>₦{b.price.toLocaleString('en-NG')}</strong>
       </button>)}
     </div>
-    <div className="mock-supporter-fields"><p className="muted">Fictional supporter details, kept in this browser only. They are never sent to the server or used for real receipts.</p><div><label>Supporter name<input maxLength={60} value={supporter.name} onChange={e=>setSupporter(s=>({...s,name:e.target.value}))}/></label><label>Receipt email (fictional)<input type="email" maxLength={100} value={supporter.email} onChange={e=>setSupporter(s=>({...s,email:e.target.value}))}/></label><label>Phone (fictional)<input type="tel" maxLength={30} value={supporter.phone} onChange={e=>setSupporter(s=>({...s,phone:e.target.value}))}/></label></div></div>
-    <div className="vote-summary"><span>Selected demo package</span><strong>{bundle.votes} votes · ₦{bundle.price.toLocaleString('en-NG')}</strong></div>
+    <div className="mock-supporter-fields"><p className="muted">Test fields only. Do not enter real payment or personal information. Details remain in this browser.</p><div><label>Supporter name<input maxLength={60} value={supporter.name} onChange={e=>setSupporter(s=>({...s,name:e.target.value}))}/></label><label>Receipt email<input type="email" maxLength={100} value={supporter.email} onChange={e=>setSupporter(s=>({...s,email:e.target.value}))}/></label><label>Phone<input type="tel" maxLength={30} value={supporter.phone} onChange={e=>setSupporter(s=>({...s,phone:e.target.value}))}/></label></div></div>
+    <div className="vote-summary"><span>Selected package</span><strong>{bundle.votes} votes · ₦{bundle.price.toLocaleString('en-NG')}</strong></div>
     <div className="vote-actions">
-      <button className="btn" type="button" disabled={busy} onClick={()=>submit(true)}>
-        {busy?'Recording test…':'Simulate successful vote'}
-      </button>
-      <button className="outline" type="button" disabled={busy} onClick={()=>submit(false)}>
-        Simulate failed payment
+      <button className="btn" type="button" disabled={busy} onClick={()=>{setError('');setReceipt(null);const valid=supporter.name.trim()&&/^\S+@\S+\.\S+$/.test(supporter.email)&&supporter.phone.trim();if(!valid){setError('Complete the supporter details before continuing.');return;}setConfirming(true);}}>
+        Review checkout
       </button>
     </div>
+    {confirming&&<div className="vote-confirmation" role="group" aria-label="Confirm simulated checkout"><strong>Confirm test transaction</strong><p>{name} · {bundle.votes} votes · ₦{bundle.price.toLocaleString('en-NG')}</p><div className="vote-actions"><button className="btn" type="button" disabled={busy} onClick={()=>{setConfirming(false);void submit(true)}}>{busy?'Recording…':'Complete successful test'}</button><button className="outline" type="button" disabled={busy} onClick={()=>submit(false)}>Simulate failed payment</button><button className="outline" type="button" disabled={busy} onClick={()=>setConfirming(false)}>Cancel</button></div></div>}
     {error&&<p className="vote-alert vote-error" role="alert">{error}</p>}
     {receipt&&<div className={receipt.status==='simulated_success'?'vote-alert vote-success':'vote-alert vote-failure'} role="status">
       <strong>{receipt.status==='simulated_success'?'Demo votes credited successfully':'Simulated payment failed. No votes credited.'}</strong>
