@@ -7,7 +7,7 @@
 - Public new platform review: https://tftc-platform-dev.vercel.app/
 - Existing Benjamin single-page reference: https://tftc-live-show-demo-pp074s3w9-koriai.vercel.app/
 - Existing primary TFTC site: https://tftc-live-show-demo.vercel.app/
-- Git branch: `feature/tftc-platform-supabase-20261104`
+- Git branch: `ft-apply-design-system`
 - Vercel project: `tftc-platform-dev`
 - Supabase project: `Gospel Battle Wits Staging` (`elbxauxowdqbeqkvfhym`)
 
@@ -23,7 +23,7 @@ Admin: `/admin/login`, `/admin` (private staff **demo** access code).
 
 ## What's implemented
 
-- Approved TFTC visual style: white, charcoal `#141414`, electric blue `#0066FF`, pale blue `#E8F1FF`, Inter-style system stack, simple blue crown.
+- TFTC visual system v2: near-black canvas, charcoal panels, warm gold primary actions, light typography and restrained green/red status colours. See [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md); reference images are retained in `design-references/`.
 - 26 initial fictional contestants plus publicly registered **fictional** demo entries. The public directory supports search by name/ID, category and city filters, sorting, zero-results handling and shareable profile links. Individual profiles show eligibility, rank and a clearly labeled nonfunctional audition-media placeholder.
 - Official demo bundles: 1=₦50, 11=₦500, 25=₦1,000, 70=₦2,500, 155=₦5,000, 325=₦10,000.
 - A guarded Supabase Edge Function and atomic Postgres function credit **shared** mock vote totals, log unique transaction references, prevent retry double-credit, and enforce rate limits. Failed mock transactions credit zero votes.
@@ -69,7 +69,8 @@ Admin: `/admin/login`, `/admin` (private staff **demo** access code).
 - [ ] Complete consent/media agreement and confirmed organizer contact information.
 - [x] Contestant dashboard transaction details and fictional public profile editing, including role-specific access-code checks.
 - [ ] Additional account settings and stronger authenticated identity for production.
-- [ ] Proper user-per-person Supabase Auth and admin RBAC/2FA for eventual **production**; current demo access codes are intentionally temporary.
+- [x] User-per-person Supabase Auth for email/password accounts.
+- [ ] Production admin RBAC/2FA; staff access remains a demo control.
 - [ ] Production payment processing: live registration and voting payments, settlement/refund reconciliation, operational monitoring, anti-abuse controls and support workflows. The current Paystack registration path is test-key-only; votes remain simulated.
 
 ## Setup
@@ -104,7 +105,7 @@ No real payments, emails or SMS are sent from this demo, and it must not be used
 
 ## Gradual-build UX and external-media enhancement (staged release candidate)
 
-The clean TFTC design remains charcoal, electric blue, pale blue and white. No cinematic homepage is included.
+The TFTC design uses the charcoal-and-gold system documented in [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md). No cinematic homepage is included.
 
 - Public visitor: discover fictional contestants, view illustrated stand-in portraits, share a unique /contestant/TFTC-XXXX profile URL, watch an approved YouTube link in a privacy-enhanced player after clicking, or open an approved SoundCloud link. The empty state is intentional if no media has been approved.
 - Supporter: select one of six fixed voting bundles, see fictional supporter detail fields (browser-only), simulate a successful or failed checkout and check public ranking. No payment, email or SMS is sent, and no real voter data is stored.
@@ -134,6 +135,6 @@ New applications use an email and password instead of a displayed UUID access co
 - This build is connected to staging and the linked Content & Media Agreement is still marked as a draft. Use test data only; do not enter real applicant personal data or treat a test application as an official entry.
 - Supabase password session tokens support sign-in, refresh, profile editing, media submission, account-only dashboards and sign-out. The public browser receives a publishable key, never the service-role key. The separate tftc-demo-auth Edge Function verifies each bearer token against the Auth service and uses service-role-only RPCs to enforce ownership.
 - Existing demonstration accounts and their hashed access codes are preserved. The login page offers an optional migration using an existing private access code plus email/password; that legacy demonstration path remains separate from `/register`.
-- No password recovery email is delivered in the demo; production must configure a verified transactional email provider, approved privacy terms, account recovery, security hardening and monitoring before collecting genuine applicant credentials.
+- Password recovery UI is available, but end-to-end delivery is unverified because the SendGrid sender/domain and SMTP credentials are not configured. Verify delivery, redirect URLs and password reset before relying on recovery in production.
 - Staff demo authentication is unchanged. Production and `main` are unchanged. Voting payments remain simulated; registration can use the Paystack sandbox only.
 - RLS and function privileges block direct client access to the privileged owner lookup and update RPCs.
